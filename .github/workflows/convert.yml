@@ -1,0 +1,36 @@
+name: Apple Intelligence MRS Converter
+
+on:
+  schedule:
+    - cron: '0 22 * * *' # 每天北京时间早上 6 点运行
+  workflow_dispatch:      # 允许手动点击按钮运行
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Download Mihomo Kernel
+        run: |
+          wget https://github.com/MetaCubeX/mihomo/releases/download/v1.18.10/mihomo-linux-amd64-v1.18.10.gz
+          gunzip mihomo-linux-amd64-v1.18.10.gz
+          mv mihomo-linux-amd64-v1.18.10 mihomo
+          chmod +x mihomo
+
+      - name: Fetch and Convert Ruleset
+        run: |
+          curl -sSL "https://gist.githubusercontent.com/YIJIU007/a6f754ad773b99f8528d8a002022725a/raw/cafe474f3b73dd8549ebeb1cd11a14c36673c128/AppleIntelligence.list" -o apple_source.txt
+          ./mihomo convert-ruleset domain text apple_source.txt AppleIntelligence.mrs
+
+      - name: Commit and Push Changes
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add AppleIntelligence.mrs
+          git commit -m "Update AppleIntelligence.mrs ($(date +'%Y-%m-%d'))" || exit 0
+          git push
